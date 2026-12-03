@@ -81,6 +81,10 @@ label.done input { width: 18px; height: 18px; accent-color: var(--blue); }
 .code:has(.file) .copy { top: 34px; }
 .copy.ok { background: #1D4ED8; border-color: #1D4ED8; }
 
+.warn { margin: 20px 0; padding: 16px 20px; border: 3px solid var(--orange); border-radius: 14px; background: var(--card); display: flex; gap: 14px; align-items: flex-start; }
+.warn .wi { font-size: 26px; line-height: 1.2; flex: none; }
+.warn p { margin: 0; }
+.warn p + p { margin-top: 6px; }
 .checkpoint { margin: 20px 0; padding: 16px 20px; border: 3px solid var(--orange); border-radius: 14px; background: var(--orange-soft); }
 .checkpoint strong { color: var(--orange); }
 .checkpoint p { margin: 4px 0 0; }
@@ -613,6 +617,10 @@ gh<span class="w"> </span>repo<span class="w"> </span>create<span class="w"> </s
 <!-- ======================================================= PART 3 -->
 <h2 class="part" id="part3" data-toc-part="Part 3 · Your laptop online">Part 3 · Your laptop on the internet</h2>
 <p class="part-meta">About 15 minutes. The same app, served from your own computer through a Cloudflare tunnel.</p>
+<div class="warn"><span class="wi" aria-hidden="true">⚠️</span><div>
+<p><strong>The university Wi-Fi blocks Cloudflare tunnels.</strong> This part won’t work on it.</p>
+<p>Before you start, <strong>connect your laptop to your own internet</strong>: turn on the hotspot on your phone and join it from your laptop. Stay on it until the end of Part 3.</p>
+</div></div>
 
 <section class="step" id="s3-1" data-title="Run the production version">
 <h3><span class="n">3.1</span>Run the production version</h3>
@@ -628,7 +636,7 @@ npm<span class="w"> </span>start</code></pre></div>
 
 <section class="step" id="s3-2" data-title="Open the tunnel">
 <h3><span class="n">3.2</span>Open the tunnel</h3>
-<p>Open a <strong>second terminal</strong> (the <strong>+</strong> button in the terminal panel) and run:</p>
+<p>Check that your laptop is on <strong>your phone’s hotspot</strong>, not the university Wi-Fi. Then open a <strong>second terminal</strong> (the <strong>+</strong> button in the terminal panel) and run:</p>
 <div class="code"><pre><code class="hl">cloudflared<span class="w"> </span>tunnel<span class="w"> </span>--url<span class="w"> </span>http://localhost:3000</code></pre></div>
 <p>After a few seconds you’ll see a box with your public address:</p>
 <div class="code nocopy"><pre><code>|  Your quick Tunnel has been created! Visit it at ...  |
@@ -643,7 +651,7 @@ npm<span class="w"> </span>start</code></pre></div>
   <div class="code os os-mac"><pre><code class="hl">sudo<span class="w"> </span>dscacheutil<span class="w"> </span>-flushcache<span class="p">;</span><span class="w"> </span>sudo<span class="w"> </span>killall<span class="w"> </span>-HUP<span class="w"> </span>mDNSResponder</code></pre></div>
   <div class="code os os-linux"><pre><code class="hl">sudo<span class="w"> </span>resolvectl<span class="w"> </span>flush-caches</code></pre></div>
 </li>
-<li><strong>The tunnel never prints an address, or shows connection errors</strong>: the network may block the default protocol. Stop it with <span class="kbd">Ctrl+C</span> and try:
+<li><strong>The tunnel never prints an address, or shows connection errors</strong>: first make sure you’re on your hotspot, not the university Wi-Fi. If you are, the hotspot may block the default protocol. Stop it with <span class="kbd">Ctrl+C</span> and try:
   <div class="code"><pre><code class="hl">cloudflared<span class="w"> </span>tunnel<span class="w"> </span>--protocol<span class="w"> </span>http2<span class="w"> </span>--url<span class="w"> </span>http://localhost:3000</code></pre></div>
 </li>
 <li><strong>Cloudflare page with error 502</strong>: the tunnel works, but your app isn’t running. Check the first terminal (<code>npm start</code>).</li>
