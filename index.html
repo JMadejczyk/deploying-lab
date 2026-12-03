@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab: Deploy your own website</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+:root {
+  --paper: #F4F0E6; --ink: #14213D; --muted: #5B6478; --card: #FBF9F4; --line: #C9C3B4;
+  --blue: #1D4ED8; --blue-soft: #E3EAFB; --orange: #C2410C; --orange-soft: #FBE3D4;
+  --code-bg: #14213D; --code-ink: #F4F0E6;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0F1830; --ink: #E9E4D8; --muted: #A9B3C9; --card: #16223F; --line: #33456F;
+    --blue: #8FB0FF; --blue-soft: #1B2B55; --orange: #FF9A62; --orange-soft: #3A2418;
+    --code-bg: #0A1124; --code-ink: #E9E4D8;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 84px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.65 var(--sans); }
+a { color: var(--blue); }
+code { font-family: var(--mono); font-size: 0.88em; }
+p code, li code, td code, summary code { background: var(--card); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+.layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 56px; max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+
+/* ---------- sidebar ---------- */
+nav.toc { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 40px 0 40px; }
+.toc .brand { font-weight: 700; font-size: 15px; margin: 0 0 20px; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc .part { margin: 18px 0 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.toc a { display: flex; gap: 10px; align-items: baseline; text-decoration: none; color: var(--ink); font-size: 14.5px; padding: 4px 0; }
+.toc a .n { font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 26px; }
+.toc li.done a { color: var(--muted); text-decoration: line-through; }
+.toc li.cp a .n { color: var(--orange); }
+.toc .progress { margin-top: 22px; font-size: 13px; color: var(--muted); }
+
+/* ---------- main ---------- */
+main { padding: 48px 0 120px; max-width: 760px; }
+.hero h1 { font-size: 46px; line-height: 1.08; letter-spacing: -1.2px; margin: 0 0 16px; }
+.hero p { font-size: 19px; color: var(--muted); margin: 0 0 28px; max-width: 640px; }
+.goals { display: grid; gap: 10px; margin: 0 0 32px; padding: 0; list-style: none; }
+.goals li { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: baseline; padding: 12px 18px; background: var(--card); border: 2px solid var(--line); border-radius: 14px; }
+.goals .what { font-weight: 600; }
+.goals .url { font-family: var(--mono); font-size: 15px; color: var(--blue); overflow-wrap: anywhere; }
+
+.osbar { position: sticky; top: 0; z-index: 5; display: flex; gap: 14px; align-items: center; padding: 12px 0; background: var(--paper); border-bottom: 2px solid var(--line); margin-bottom: 8px; }
+.osbar span { font-size: 15px; color: var(--muted); }
+.seg { display: inline-flex; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; }
+.seg button { font: 600 15px var(--sans); padding: 6px 16px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+body[data-os="win"] .os:not(.os-win), body[data-os="mac"] .os:not(.os-mac), body[data-os="linux"] .os:not(.os-linux) { display: none; }
+
+h2.part { font-size: 32px; letter-spacing: -0.6px; margin: 72px 0 4px; line-height: 1.15; }
+.part-meta { color: var(--muted); margin: 0 0 8px; }
+
+.step { margin-top: 44px; }
+.step > h3 { display: flex; gap: 14px; align-items: baseline; font-size: 22px; line-height: 1.3; margin: 0 0 10px; }
+.step > h3 .n { font-family: var(--mono); font-size: 16px; color: var(--blue); flex: none; }
+.step ol, .step ul { padding-left: 22px; }
+.step li { margin: 6px 0; }
+label.done { display: inline-flex; gap: 8px; align-items: center; margin-top: 14px; font-size: 15px; color: var(--muted); cursor: pointer; }
+label.done input { width: 18px; height: 18px; accent-color: var(--blue); }
+
+.code { position: relative; margin: 14px 0; }
+.code .file { font-family: var(--mono); font-size: 13.5px; font-weight: 700; color: var(--paper); background: var(--blue); display: inline-block; padding: 3px 10px; border-radius: 8px 8px 0 0; }
+.code pre { margin: 0; background: var(--code-bg); color: var(--code-ink); padding: 16px 18px; border-radius: 0 12px 12px 12px; overflow-x: auto; font-size: 14.5px; line-height: 1.55; }
+.code:not(:has(.file)) pre { border-radius: 12px; }
+.code pre code { font-size: inherit; }
+.code:not(.nocopy) pre { padding-right: 88px; }
+.copy { position: absolute; right: 8px; top: 8px; font: 600 13px var(--sans); padding: 5px 10px; border-radius: 7px; border: 1px solid #3A4E80; background: #1B2A4D; color: #F4F0E6; cursor: pointer; }
+.code:has(.file) .copy { top: 34px; }
+.copy.ok { background: #1D4ED8; border-color: #1D4ED8; }
+
+.checkpoint { margin: 20px 0; padding: 16px 20px; border: 3px solid var(--orange); border-radius: 14px; background: var(--orange-soft); }
+.checkpoint strong { color: var(--orange); }
+.checkpoint p { margin: 4px 0 0; }
+
+.note { margin: 16px 0; padding: 12px 18px; border-left: 5px solid var(--blue); background: var(--blue-soft); border-radius: 0 12px 12px 0; }
+.note p { margin: 0; }
+
+details { margin: 14px 0; border: 2px solid var(--line); border-radius: 12px; background: var(--card); }
+details > summary { cursor: pointer; padding: 10px 16px; font-weight: 600; font-size: 15.5px; }
+details[open] > summary { border-bottom: 2px solid var(--line); }
+details > div { padding: 4px 18px 10px; }
+details.alt > summary { color: var(--blue); }
+details.help > summary { color: var(--orange); }
+
+table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 15.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 2px solid var(--line); vertical-align: top; }
+
+.kbd { font-family: var(--mono); font-size: 0.85em; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 6px; padding: 0 6px; background: var(--card); white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; gap: 0; }
+  nav.toc { position: static; max-height: none; padding-bottom: 0; }
+  .hero h1 { font-size: 36px; }
+  .goals li { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* ---------- syntax colors (code panels are dark in both themes) ---------- */
+.hl .c, .hl .c1, .hl .cm, .hl .cs, .hl .ch, .hl .cp, .hl .cpf { color: #8C96AE; font-style: italic; }
+.hl .k, .hl .kd, .hl .kn, .hl .kr, .hl .kt, .hl .kc, .hl .ow { color: #8FB0FF; }
+.hl .s, .hl .s1, .hl .s2, .hl .sb, .hl .sd, .hl .se, .hl .sh, .hl .si, .hl .sx, .hl .sa, .hl .dl, .hl .sc, .hl .ss { color: #FFAE80; }
+.hl .m, .hl .mi, .hl .mf, .hl .mh, .hl .il { color: #F2C46D; }
+.hl .nt { color: #8FB0FF; }
+.hl .na { color: #E0C3FF; }
+.hl .nf, .hl .fm { color: #BFD3FF; }
+.hl .nb, .hl .bp { color: #9FD8CB; }
+.hl .nc, .hl .nn, .hl .no { color: #9FD8CB; }
+.hl .nd { color: #E0C3FF; }
+.hl .p, .hl .o { color: #C9D0DE; }
+.hl .err { color: inherit; background: none; }
+</style>
+</head>
+<body data-os="win">
+<div class="layout">
+
+<nav class="toc" aria-label="Steps">
+  <p class="brand">Deploy your own website · Lab</p>
+  <ol id="toc"></ol>
+  <p class="progress" id="progress"></p>
+</nav>
+
+<main>
+<section class="hero">
+  <h1>Lab: deploy your own website</h1>
+  <p>In 90 minutes you’ll put three things on the internet, all for free. Follow the steps in order and tick each one off as you go.</p>
+  <ul class="goals">
+    <li><span class="what">A static site</span><span class="url">https://your-username.github.io</span></li>
+    <li><span class="what">A dynamic app</span><span class="url">https://lab-app-….vercel.app</span></li>
+    <li><span class="what">Your laptop</span><span class="url">https://random-words.trycloudflare.com</span></li>
+  </ul>
+  <p>Along the way you’ll take <strong>5 screenshots</strong> at the orange checkpoints. At the end, you put them in one document and upload it to eKursy.</p>
+</section>
+
+<div class="osbar" role="group" aria-label="Operating system">
+  <span>Show commands for:</span>
+  <div class="seg">
+    <button type="button" data-os-btn="win" aria-pressed="true">Windows</button>
+    <button type="button" data-os-btn="mac" aria-pressed="false">macOS</button>
+    <button type="button" data-os-btn="linux" aria-pressed="false">Linux (Ubuntu)</button>
+  </div>
+</div>
+
+<!-- ======================================================= PART 0 -->
+<h2 class="part" id="part0" data-toc-part="Before you start">Before you start</h2>
+<p class="part-meta">About 10 minutes. Step 0.3 starts a big download that keeps running while you work on Part 1.</p>
+
+<section class="step" id="s0-1" data-title="Open a terminal in VS Code">
+<h3><span class="n">0.1</span>Open a terminal in VS Code</h3>
+<p>Open VS Code, then open the built-in terminal: menu <strong>Terminal → New Terminal</strong>. All commands in this lab are typed there.</p>
+<p class="os os-win">On Windows the terminal is PowerShell. That’s fine.</p>
+</section>
+
+<section class="step" id="s0-2" data-title="Check your tools">
+<h3><span class="n">0.2</span>Check your tools</h3>
+<p>Run these one at a time. Each should print a version number.</p>
+<div class="code"><pre><code class="hl">node<span class="w"> </span>-v
+npx<span class="w"> </span>-v
+git<span class="w"> </span>--version
+cloudflared<span class="w"> </span>--version</code></pre></div>
+<ul>
+<li><code>node -v</code> must show <strong>v20.9 or higher</strong> (for example <code>v22.12.0</code>).</li>
+<li class="os os-linux">If <code>node -v</code> shows <code>v18</code>, that’s Ubuntu’s built-in version and it’s too old. Install a newer one with nvm (box below).</li>
+<li><code>npx</code> comes with Node.js, so if <code>node -v</code> works, <code>npx -v</code> should too.</li>
+<li>If any command says “not recognized” or “command not found”, see the box below.</li>
+</ul>
+<details class="help"><summary>A command is “not recognized” / “command not found”</summary><div>
+<p><strong>You just installed it?</strong> Close VS Code completely and open it again. Terminals only see programs that were installed before they started.</p>
+<p><strong>Not installed yet?</strong> Install what’s missing:</p>
+<div class="os os-win">
+<ul>
+<li><strong>Node.js</strong>: the LTS installer from <a href="https://nodejs.org">nodejs.org</a></li>
+<li><strong>git</strong>: the installer from <a href="https://git-scm.com">git-scm.com</a> (keep the default options)</li>
+<li><strong>cloudflared</strong>:</li>
+</ul>
+<div class="code"><pre><code class="hl">winget<span class="w"> </span>install<span class="w"> </span>--id<span class="w"> </span>Cloudflare.cloudflared</code></pre></div>
+</div>
+<div class="os os-mac">
+<ul>
+<li><strong>Node.js</strong>: the LTS installer from <a href="https://nodejs.org">nodejs.org</a>, or <code>brew install node</code></li>
+<li><strong>git</strong>: run <code>git --version</code> and accept the “install developer tools” prompt</li>
+<li><strong>cloudflared</strong>:</li>
+</ul>
+<div class="code"><pre><code class="hl">brew<span class="w"> </span>install<span class="w"> </span>cloudflared</code></pre></div>
+</div>
+<div class="os os-linux">
+<p><strong>Node.js</strong>: don’t use <code>sudo apt install nodejs</code>, because Ubuntu’s version is too old for this lab. Install nvm (a Node version manager):</p>
+<div class="code"><pre><code class="hl">curl<span class="w"> </span>-o-<span class="w"> </span>https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>bash</code></pre></div>
+<p>Close the terminal, open a new one, then install the current LTS version of Node:</p>
+<div class="code"><pre><code class="hl">nvm<span class="w"> </span>install<span class="w"> </span>--lts</code></pre></div>
+<p><strong>git</strong>:</p>
+<div class="code"><pre><code class="hl">sudo<span class="w"> </span>apt<span class="w"> </span>update
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>git</code></pre></div>
+<p><strong>cloudflared</strong>:</p>
+<div class="code"><pre><code class="hl">curl<span class="w"> </span>-LO<span class="w"> </span>https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+sudo<span class="w"> </span>dpkg<span class="w"> </span>-i<span class="w"> </span>cloudflared-linux-amd64.deb</code></pre></div>
+<p>On a laptop with an ARM processor, replace <code>amd64</code> with <code>arm64</code> in both lines.</p>
+</div>
+</div></details>
+<details class="help os os-win"><summary>Windows: “running scripts is disabled on this system”</summary><div>
+<p>PowerShell blocks <code>npx</code> and <code>npm</code> by default on some computers. Run this once, type <code>Y</code> and press Enter:</p>
+<div class="code"><pre><code class="hl"><span class="nb">Set-ExecutionPolicy</span> <span class="n">-Scope</span> <span class="n">CurrentUser</span> <span class="n">RemoteSigned</span></code></pre></div>
+</div></details>
+</section>
+
+
+<section class="step" id="s0-3" data-title="Start the Next.js download">
+<h3><span class="n">0.3</span>Start creating your Next.js app</h3>
+<p>This downloads about 500 MB, so we start it now and let it run in the background while you build the static site.</p>
+<ol>
+<li>Open a terminal <strong>outside VS Code</strong>, so it keeps running when VS Code switches folders later:
+<span class="os os-win"><strong>Start menu → PowerShell</strong>.</span><span class="os os-mac"><strong>Spotlight (⌘ Space) → Terminal</strong>.</span><span class="os os-linux">press <span class="kbd">Ctrl+Alt+T</span>.</span></li>
+<li>Go to your home folder:</li>
+</ol>
+<div class="code"><pre><code class="hl">cd<span class="w"> </span>~</code></pre></div>
+<ol start="3">
+<li>Create the app:</li>
+</ol>
+<div class="code"><pre><code class="hl">npx<span class="w"> </span>create-next-app@latest<span class="w"> </span>lab-app<span class="w"> </span>--yes</code></pre></div>
+<p>If it asks <em>Need to install the following packages… Ok to proceed?</em>, type <code>y</code> and press Enter. Then <strong>leave this window open</strong>, go back to VS Code and continue with Part 1. It can take several minutes.</p>
+<p>It’s done when it prints <em>Success! Created lab-app</em>. Your app is now in a folder called <code>lab-app</code> in your home folder.</p>
+<details class="help"><summary>It doesn’t work</summary><div>
+<ul>
+<li><strong>“running scripts is disabled”</strong> (Windows): see step 0.2.</li>
+<li><strong>It stopped with a network error</strong>: run the same command again. If it says the folder already exists, delete the half-made <code>lab-app</code> folder first.</li>
+<li><strong>It asks questions</strong> (TypeScript? Tailwind?): press Enter to accept every default.</li>
+</ul>
+</div></details>
+</section>
+
+<!-- ======================================================= PART 1 -->
+<h2 class="part" id="part1" data-toc-part="Part 1 · Static site">Part 1 · A static site on GitHub Pages</h2>
+<p class="part-meta">About 20 minutes. A static site is just files: the server sends them as they are.</p>
+
+<section class="step" id="s1-1" data-title="Create the two files">
+<h3><span class="n">1.1</span>Create the two files</h3>
+<ol>
+<li>Create a new folder named exactly <strong>your-username.github.io</strong>, using your real GitHub username in lowercase. Example: <code>jkowalski.github.io</code>.</li>
+<li>In VS Code: <strong>File → Open Folder…</strong> and open that folder.</li>
+<li>Create a file <code>index.html</code> and paste:</li>
+</ol>
+<div class="code"><div class="file">index.html</div><pre><code class="hl"><span class="cp">&lt;!DOCTYPE html&gt;</span>
+<span class="p">&lt;</span><span class="nt">html</span> <span class="na">lang</span><span class="o">=</span><span class="s">"en"</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">head</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">charset</span><span class="o">=</span><span class="s">"UTF-8"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">"viewport"</span> <span class="na">content</span><span class="o">=</span><span class="s">"width=device-width, initial-scale=1"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">title</span><span class="p">&gt;</span>Your Name<span class="p">&lt;/</span><span class="nt">title</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"style.css"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">head</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">body</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">main</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">header</span><span class="p">&gt;</span>
+      <span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Your Name<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+      <span class="p">&lt;</span><span class="nt">p</span> <span class="na">class</span><span class="o">=</span><span class="s">"lead"</span><span class="p">&gt;</span>Student at Poznań University of Technology. I like building things for the web.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+    <span class="p">&lt;/</span><span class="nt">header</span><span class="p">&gt;</span>
+
+    <span class="p">&lt;</span><span class="nt">section</span><span class="p">&gt;</span>
+      <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;</span>Things I’ve made<span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+      <span class="p">&lt;</span><span class="nt">ul</span> <span class="na">class</span><span class="o">=</span><span class="s">"projects"</span><span class="p">&gt;</span>
+        <span class="p">&lt;</span><span class="nt">li</span><span class="p">&gt;&lt;</span><span class="nt">strong</span><span class="p">&gt;</span>This website<span class="p">&lt;/</span><span class="nt">strong</span><span class="p">&gt;</span> — my first deployed site, hosted on GitHub Pages.<span class="p">&lt;/</span><span class="nt">li</span><span class="p">&gt;</span>
+        <span class="p">&lt;</span><span class="nt">li</span><span class="p">&gt;&lt;</span><span class="nt">strong</span><span class="p">&gt;</span>Project two<span class="p">&lt;/</span><span class="nt">strong</span><span class="p">&gt;</span> — one sentence about something you built.<span class="p">&lt;/</span><span class="nt">li</span><span class="p">&gt;</span>
+        <span class="p">&lt;</span><span class="nt">li</span><span class="p">&gt;&lt;</span><span class="nt">strong</span><span class="p">&gt;</span>Project three<span class="p">&lt;/</span><span class="nt">strong</span><span class="p">&gt;</span> — a class project, a game, a script, anything.<span class="p">&lt;/</span><span class="nt">li</span><span class="p">&gt;</span>
+      <span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+    <span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+
+    <span class="p">&lt;</span><span class="nt">section</span><span class="p">&gt;</span>
+      <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;</span>Contact<span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+      <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"https://github.com/your-username"</span><span class="p">&gt;</span>github.com/your-username<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+    <span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+
+    <span class="p">&lt;</span><span class="nt">footer</span><span class="p">&gt;</span>This page is static: the server just sends these two files.<span class="p">&lt;/</span><span class="nt">footer</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">body</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">html</span><span class="p">&gt;</span></code></pre></div>
+<p>Create a second file <code>style.css</code> and paste:</p>
+<div class="code"><div class="file">style.css</div><pre><code class="hl"><span class="o">*</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">box-sizing</span><span class="p">:</span><span class="w"> </span><span class="kc">border-box</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="nt">body</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">margin</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">  </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="mh">#f4f0e6</span><span class="p">;</span>
+<span class="w">  </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="mh">#14213d</span><span class="p">;</span>
+<span class="w">  </span><span class="k">font-family</span><span class="p">:</span><span class="w"> </span><span class="n">system-ui</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="n">apple-system</span><span class="p">,</span><span class="w"> </span><span class="s2">"Segoe UI"</span><span class="p">,</span><span class="w"> </span><span class="kc">sans-serif</span><span class="p">;</span>
+<span class="w">  </span><span class="k">line-height</span><span class="p">:</span><span class="w"> </span><span class="mf">1.6</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="nt">main</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">max-width</span><span class="p">:</span><span class="w"> </span><span class="mi">680</span><span class="kt">px</span><span class="p">;</span>
+<span class="w">  </span><span class="k">margin</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="kc">auto</span><span class="p">;</span>
+<span class="w">  </span><span class="k">padding</span><span class="p">:</span><span class="w"> </span><span class="mi">72</span><span class="kt">px</span><span class="w"> </span><span class="mi">24</span><span class="kt">px</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="nt">h1</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">font-size</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="kt">rem</span><span class="p">;</span>
+<span class="w">  </span><span class="k">line-height</span><span class="p">:</span><span class="w"> </span><span class="mf">1.1</span><span class="p">;</span>
+<span class="w">  </span><span class="k">margin</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">12</span><span class="kt">px</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="p">.</span><span class="nc">lead</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">font-size</span><span class="p">:</span><span class="w"> </span><span class="mf">1.25</span><span class="kt">rem</span><span class="p">;</span>
+<span class="w">  </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="mh">#5b6478</span><span class="p">;</span>
+<span class="w">  </span><span class="k">margin</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="nt">section</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">margin-top</span><span class="p">:</span><span class="w"> </span><span class="mi">48</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="nt">h2</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">font-size</span><span class="p">:</span><span class="w"> </span><span class="mf">1.1</span><span class="kt">rem</span><span class="p">;</span>
+<span class="w">  </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="mh">#1d4ed8</span><span class="p">;</span>
+<span class="w">  </span><span class="k">margin</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="mi">12</span><span class="kt">px</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="p">.</span><span class="nc">projects</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">list-style</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span>
+<span class="w">  </span><span class="k">padding</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">  </span><span class="k">margin</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">  </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="k">grid</span><span class="p">;</span>
+<span class="w">  </span><span class="k">gap</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="kt">px</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="p">.</span><span class="nc">projects</span><span class="w"> </span><span class="nt">li</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="mh">#fbf9f4</span><span class="p">;</span>
+<span class="w">  </span><span class="k">border</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="kt">px</span><span class="w"> </span><span class="kc">solid</span><span class="w"> </span><span class="mh">#9aa3b5</span><span class="p">;</span>
+<span class="w">  </span><span class="k">border-radius</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="kt">px</span><span class="p">;</span>
+<span class="w">  </span><span class="k">padding</span><span class="p">:</span><span class="w"> </span><span class="mi">14</span><span class="kt">px</span><span class="w"> </span><span class="mi">18</span><span class="kt">px</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="nt">a</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="mh">#c2410c</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="nt">footer</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">margin-top</span><span class="p">:</span><span class="w"> </span><span class="mi">64</span><span class="kt">px</span><span class="p">;</span>
+<span class="w">  </span><span class="k">font-size</span><span class="p">:</span><span class="w"> </span><span class="mf">0.9</span><span class="kt">rem</span><span class="p">;</span>
+<span class="w">  </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="mh">#5b6478</span><span class="p">;</span>
+<span class="p">}</span></code></pre></div>
+<p>Replace <strong>Your Name</strong> (it appears twice), <strong>your-username</strong>, and the project lines with your own text. Save both files.</p>
+</section>
+
+<section class="step" id="s1-2" data-title="Open it locally">
+<h3><span class="n">1.2</span>Open it on your computer</h3>
+<p>Find <code>index.html</code> in your file explorer and double-click it. It opens in your browser from your disk, with an address starting with <code>file://</code>. Nobody else can see it yet.</p>
+</section>
+
+<section class="step" id="s1-3" data-title="Publish to GitHub">
+<h3><span class="n">1.3</span>Publish the folder to GitHub</h3>
+<ol>
+<li>Click the <strong>Source Control</strong> icon in the left bar of VS Code (or press <span class="kbd os os-win os-linux">Ctrl+Shift+G</span><span class="kbd os os-mac">⌃⇧G</span>).</li>
+<li>Click <strong>Publish to GitHub</strong>.</li>
+<li>If VS Code asks to sign in to GitHub, click <strong>Allow</strong> and confirm in the browser.</li>
+<li>At the top, VS Code offers a repository name based on your folder. Check that it’s <strong>your-username.github.io</strong> and choose <strong>Publish to GitHub public repository</strong>.</li>
+<li>When asked which files to include, keep both files selected and click <strong>OK</strong>.</li>
+</ol>
+<p>VS Code shows a message when it’s done, with a button to open the repository on GitHub. Open it: you should see your two files.</p>
+<details class="alt"><summary>Prefer the terminal? Use GitHub CLI instead</summary><div>
+<p>Install GitHub CLI once and sign in:</p>
+<div class="code os os-win"><pre><code class="hl">winget<span class="w"> </span>install<span class="w"> </span>--id<span class="w"> </span>GitHub.cli</code></pre></div>
+<div class="code os os-mac"><pre><code class="hl">brew<span class="w"> </span>install<span class="w"> </span>gh</code></pre></div>
+<div class="code os os-linux"><pre><code class="hl">sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>gh</code></pre></div>
+<div class="code"><pre><code class="hl">gh<span class="w"> </span>auth<span class="w"> </span>login</code></pre></div>
+<p>Choose <em>GitHub.com → HTTPS → Login with a web browser</em>. Then, inside the folder (replace your-username):</p>
+<div class="code"><pre><code class="hl">git<span class="w"> </span>init<span class="w"> </span>-b<span class="w"> </span>main
+git<span class="w"> </span>add<span class="w"> </span>.
+git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"My portfolio"</span>
+gh<span class="w"> </span>repo<span class="w"> </span>create<span class="w"> </span>your-username.github.io<span class="w"> </span>--public<span class="w"> </span>--source<span class="o">=</span>.<span class="w"> </span>--push</code></pre></div>
+</div></details>
+<details class="help"><summary>It doesn’t work</summary><div>
+<ul>
+<li><strong>“Please tell me who you are”</strong>: git doesn’t know your name yet. Run these two lines (with the email of your GitHub account), then try again:
+<div class="code"><pre><code class="hl">git<span class="w"> </span>config<span class="w"> </span>--global<span class="w"> </span>user.name<span class="w"> </span><span class="s2">"Your Name"</span>
+git<span class="w"> </span>config<span class="w"> </span>--global<span class="w"> </span>user.email<span class="w"> </span><span class="s2">"you@example.com"</span></code></pre></div></li>
+<li><strong>“Repository already exists”</strong>: you already have a repo with that name. Name this one <code>portfolio</code> instead. Your site will then be at <code>https://your-username.github.io/portfolio</code>.</li>
+<li><strong>No “Publish to GitHub” button</strong>: make sure you opened the folder itself (File → Open Folder), not a single file.</li>
+</ul>
+</div></details>
+</section>
+
+<section class="step" id="s1-4" data-title="Turn on GitHub Pages">
+<h3><span class="n">1.4</span>Turn on GitHub Pages</h3>
+<ol>
+<li>On your repository page on GitHub, open <strong>Settings → Pages</strong> (in the left menu).</li>
+<li>Under <strong>Build and deployment</strong>, set Source to <strong>Deploy from a branch</strong>.</li>
+<li>Under Branch, pick your branch (<code>main</code> or <code>master</code>) and the folder <strong>/ (root)</strong>. Click <strong>Save</strong>.</li>
+</ol>
+<p>GitHub now builds your site. Open the <strong>Actions</strong> tab of the repository to watch it: when the run called <em>pages build and deployment</em> gets a green tick (usually under 2 minutes), your site is live.</p>
+<p>Open <code>https://your-username.github.io</code>. If you had to name your repository <code>portfolio</code> in step 1.3, your site is at <code>https://your-username.github.io/portfolio</code> instead.</p>
+<div class="checkpoint"><strong>Checkpoint 1 of 5</strong><p>Screenshot of your site at its github.io address. The address bar must be visible.</p></div>
+<details class="help"><summary>It doesn’t work</summary><div>
+<ul>
+<li><strong>404 page</strong>: wait another minute and refresh. Check that the Actions run finished with a green tick.</li>
+<li><strong>Page shows without colors</strong>: the CSS file name must be exactly <code>style.css</code>, next to <code>index.html</code>.</li>
+<li><strong>Settings tab missing</strong>: you’re not signed in, or this isn’t your repository.</li>
+</ul>
+</div></details>
+</section>
+
+<section class="step" id="s1-5" data-title="Change it and redeploy">
+<h3><span class="n">1.5</span>Change something and watch it redeploy</h3>
+<ol>
+<li>Edit a line in <code>index.html</code> and save.</li>
+<li>In Source Control, type a short message like <em>Update text</em> and click <strong>Commit</strong>. If asked to stage all changes, click <strong>Yes</strong>.</li>
+<li>Click <strong>Sync Changes</strong> to send it to GitHub.</li>
+</ol>
+<p>Watch the Actions tab, then refresh your site. That automatic “push → build → live” is the <strong>CI/CD</strong> from the lecture.</p>
+<details class="alt"><summary>With GitHub CLI / plain git</summary><div>
+<div class="code"><pre><code class="hl">git<span class="w"> </span>add<span class="w"> </span>.
+git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Update text"</span>
+git<span class="w"> </span>push</code></pre></div>
+</div></details>
+</section>
+
+<!-- ======================================================= PART 2 -->
+<h2 class="part" id="part2" data-toc-part="Part 2 · Dynamic app">Part 2 · A dynamic app on Vercel</h2>
+<p class="part-meta">About 35 minutes. Now code runs on a server for every visitor.</p>
+
+<section class="step" id="s2-1" data-title="Open your Next.js app">
+<h3><span class="n">2.1</span>Open your Next.js app</h3>
+<p>First check that the download from step 0.3 finished: that separate terminal window should show <em>Success! Created lab-app</em>. Then in VS Code: <strong>File → Open Folder…</strong> and open the <code>lab-app</code> folder in your home folder.</p>
+<details class="help"><summary>Step 0.3 is still running or failed</summary><div>
+<p><strong>Still running?</strong> Wait for it, it only has to finish once.</p>
+<p><strong>Failed?</strong> Go back to step 0.3 and run the commands again.</p>
+</div></details>
+</section>
+
+<section class="step" id="s2-2" data-title="Replace the code">
+<h3><span class="n">2.2</span>Replace the code</h3>
+<p>Inside the <code>app</code> folder, replace the whole content of <code>layout.tsx</code> with:</p>
+<div class="code"><div class="file">app/layout.tsx</div><pre><code class="hl"><span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Metadata</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s2">"./globals.css"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">metadata</span><span class="o">:</span><span class="w"> </span><span class="kt">Metadata</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s2">"My first deployed app"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Deployed during the lab"</span><span class="p">,</span>
+<span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">RootLayout</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">children</span><span class="o">:</span><span class="w"> </span><span class="kt">React.ReactNode</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">html</span><span class="w"> </span><span class="na">lang</span><span class="o">=</span><span class="s">"en"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">body</span><span class="p">&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">body</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">html</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span></code></pre></div>
+<p>Replace the whole content of <code>app/page.tsx</code> with:</p>
+<div class="code"><div class="file">app/page.tsx</div><pre><code class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Suspense</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">headers</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/headers"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">connection</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/server"</span><span class="p">;</span>
+
+<span class="c1">// ✏️ Change this to your name:</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">MY_NAME</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Your Name"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Home</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">main</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">maxWidth</span><span class="o">:</span><span class="w"> </span><span class="kt">640</span><span class="p">,</span><span class="w"> </span><span class="nx">margin</span><span class="o">:</span><span class="w"> </span><span class="s2">"0 auto"</span><span class="p">,</span><span class="w"> </span><span class="nx">padding</span><span class="o">:</span><span class="w"> </span><span class="s2">"64px 24px"</span><span class="p">,</span><span class="w"> </span><span class="nx">fontFamily</span><span class="o">:</span><span class="w"> </span><span class="s2">"system-ui, sans-serif"</span><span class="p">,</span><span class="w"> </span><span class="nx">lineHeight</span><span class="o">:</span><span class="w"> </span><span class="kt">1.5</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="s2">"#64748b"</span><span class="p">,</span><span class="w"> </span><span class="nx">margin</span><span class="o">:</span><span class="w"> </span><span class="kt">0</span><span class="w"> </span><span class="p">}}&gt;</span><span class="nx">Dynamic</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="err">·</span><span class="w"> </span><span class="nx">rendered</span><span class="w"> </span><span class="nx">on</span><span class="w"> </span><span class="nx">every</span><span class="w"> </span><span class="nx">request</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h1</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">fontSize</span><span class="o">:</span><span class="w"> </span><span class="kt">40</span><span class="p">,</span><span class="w"> </span><span class="nx">margin</span><span class="o">:</span><span class="w"> </span><span class="s2">"8px 0 32px"</span><span class="w"> </span><span class="p">}}&gt;</span><span class="nx">Hi</span><span class="p">,</span><span class="w"> </span><span class="nx">I</span><span class="err">’</span><span class="nx">m</span><span class="w"> </span><span class="p">{</span><span class="nx">MY_NAME</span><span class="p">}</span><span class="w"> </span><span class="err">👋</span><span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+
+<span class="w">      </span><span class="p">{</span><span class="cm">/* Everything inside Suspense is built fresh for each request */</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">Loading</span><span class="err">…</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">RequestInfo</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span>
+
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">marginTop</span><span class="o">:</span><span class="w"> </span><span class="kt">32</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">        </span><span class="nx">Reload</span><span class="w"> </span><span class="nx">the</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="nx">and</span><span class="w"> </span><span class="nx">the</span><span class="w"> </span><span class="nx">time</span><span class="w"> </span><span class="nx">changes</span><span class="p">.</span><span class="w"> </span><span class="nx">Then</span><span class="w"> </span><span class="nx">open</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">a</span><span class="w"> </span><span class="na">href</span><span class="o">=</span><span class="s">"/api/time"</span><span class="p">&gt;</span><span class="o">/</span><span class="nx">api</span><span class="o">/</span><span class="nx">time</span><span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;.</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">RequestInfo</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// Wait for a real request: everything below runs fresh for each visitor.</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">connection</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">headers</span><span class="p">();</span>
+
+<span class="w">  </span><span class="c1">// Who served this page? Each host leaves its own clues.</span>
+<span class="w">  </span><span class="kd">let</span><span class="w"> </span><span class="nx">servedBy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"your laptop (localhost)"</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">VERCEL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">servedBy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`Vercel, data center </span><span class="si">${</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">VERCEL_REGION</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">""</span><span class="si">}</span><span class="sb">`</span><span class="p">.</span><span class="nx">trim</span><span class="p">();</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">h</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"cf-ray"</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">servedBy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"your laptop, through a Cloudflare tunnel"</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">country</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">h</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"x-vercel-ip-country"</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="nx">h</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"cf-ipcountry"</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">time</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">().</span><span class="nx">toLocaleTimeString</span><span class="p">(</span><span class="s2">"en-GB"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">timeZone</span><span class="o">:</span><span class="w"> </span><span class="s2">"Europe/Warsaw"</span><span class="w"> </span><span class="p">});</span>
+
+<span class="w">  </span><span class="c1">// Read on the server only. The browser never sees the variable itself.</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">SECRET_MESSAGE</span><span class="p">;</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">display</span><span class="o">:</span><span class="w"> </span><span class="s2">"grid"</span><span class="p">,</span><span class="w"> </span><span class="nx">gap</span><span class="o">:</span><span class="w"> </span><span class="kt">16</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Row</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"Server time (Warsaw)"</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">time</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Row</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"Served by"</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">servedBy</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">country</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Row</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"Your country (as the server sees it)"</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">country</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Row</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"SECRET_MESSAGE"</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">message</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">"not set yet"</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Row</span><span class="p">({</span><span class="w"> </span><span class="nx">label</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">border</span><span class="o">:</span><span class="w"> </span><span class="s2">"2px solid #cbd5e1"</span><span class="p">,</span><span class="w"> </span><span class="nx">borderRadius</span><span class="o">:</span><span class="w"> </span><span class="kt">12</span><span class="p">,</span><span class="w"> </span><span class="nx">padding</span><span class="o">:</span><span class="w"> </span><span class="s2">"12px 16px"</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">fontSize</span><span class="o">:</span><span class="w"> </span><span class="kt">14</span><span class="p">,</span><span class="w"> </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="s2">"#64748b"</span><span class="w"> </span><span class="p">}}&gt;{</span><span class="nx">label</span><span class="p">}&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">fontSize</span><span class="o">:</span><span class="w"> </span><span class="kt">20</span><span class="p">,</span><span class="w"> </span><span class="nx">fontWeight</span><span class="o">:</span><span class="w"> </span><span class="kt">600</span><span class="w"> </span><span class="p">}}&gt;{</span><span class="nx">value</span><span class="p">}&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span></code></pre></div>
+<p>Change <code>"Your Name"</code> near the top to your name. Then create a new folder <code>api</code> inside <code>app</code>, a folder <code>time</code> inside <code>api</code>, and in it a file <code>route.ts</code>:</p>
+<div class="code"><div class="file">app/api/time/route.ts</div><pre><code class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">connection</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/server"</span><span class="p">;</span>
+
+<span class="c1">// A tiny API: returns JSON instead of a page.</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">GET</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">connection</span><span class="p">();</span><span class="w"> </span><span class="c1">// run on every request, not once at build time</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">Response</span><span class="p">.</span><span class="nx">json</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">time</span><span class="o">:</span><span class="w"> </span><span class="kt">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">().</span><span class="nx">toISOString</span><span class="p">(),</span>
+<span class="w">    </span><span class="nx">servedBy</span><span class="o">:</span><span class="w"> </span><span class="kt">process.env.VERCEL</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"vercel"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"laptop"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">region</span><span class="o">:</span><span class="w"> </span><span class="kt">process.env.VERCEL_REGION</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span></code></pre></div>
+<p>Save all three files.</p>
+</section>
+
+<section class="step" id="s2-3" data-title="Run it locally">
+<h3><span class="n">2.3</span>Run it on your laptop</h3>
+<p>In the VS Code terminal (inside <code>lab-app</code>):</p>
+<div class="code"><pre><code class="hl">npm<span class="w"> </span>run<span class="w"> </span>dev</code></pre></div>
+<p>Open <a href="http://localhost:3000">http://localhost:3000</a>. You should see your name, the server time, and <strong>Served by: your laptop (localhost)</strong>. Refresh: the time changes, because the server builds this part of the page again for every request.</p>
+<div class="checkpoint"><strong>Checkpoint 2 of 5</strong><p>Screenshot of your app at <code>localhost:3000</code>, with the address bar visible.</p></div>
+<details class="help"><summary>It doesn’t work</summary><div>
+<ul>
+<li><strong>Red error about a missing module or type</strong>: check that each file has exactly the code above and nothing left from before.</li>
+<li><strong>“Port 3000 is in use”</strong>: another server is still running. Use the address it prints instead (for example <code>localhost:3001</code>), or close other terminals.</li>
+<li><strong>“running scripts is disabled”</strong> (Windows): see step 0.2.</li>
+</ul>
+</div></details>
+</section>
+
+<section class="step" id="s2-4" data-title="Add a local secret">
+<h3><span class="n">2.4</span>Add a secret on your laptop</h3>
+<p>Create a file named <code>.env.local</code> in the <code>lab-app</code> folder (next to <code>package.json</code>):</p>
+<div class="code"><div class="file">.env.local</div><pre><code class="hl"><span class="nv">SECRET_MESSAGE</span><span class="o">=</span><span class="s2">"Hello from my laptop"</span></code></pre></div>
+<p>Stop the server with <span class="kbd">Ctrl+C</span> in the terminal and start it again with <code>npm run dev</code>. The page now shows your message.</p>
+<div class="note"><p>This file is listed in <code>.gitignore</code>, so git will never upload it. That’s exactly how secrets like API keys should be handled.</p></div>
+</section>
+
+<section class="step" id="s2-5" data-title="Publish to GitHub">
+<h3><span class="n">2.5</span>Publish the app to GitHub</h3>
+<ol>
+<li>Stop the server (<span class="kbd">Ctrl+C</span>).</li>
+<li>Open <strong>Source Control</strong>. Then, depending on what you see:
+  <ul>
+  <li><strong>A “Publish to GitHub” button</strong>: click it, choose a repository name <code>lab-app</code> (public or private both work) and confirm the file selection.</li>
+  <li><strong>A list of changed files</strong>: type the message <em>My lab app</em>, click <strong>Commit</strong> (answer <strong>Yes</strong> to staging all changes), then click <strong>Publish Branch</strong> and choose public or private.</li>
+  </ul>
+</li>
+</ol>
+<p>Open the repository on GitHub. You should see folders like <code>app</code> and <code>public</code>, but <strong>no</strong> <code>node_modules</code> and <strong>no</strong> <code>.env.local</code>.</p>
+<details class="alt"><summary>Prefer the terminal? Use GitHub CLI instead</summary><div>
+<div class="code"><pre><code class="hl">git<span class="w"> </span>init
+git<span class="w"> </span>add<span class="w"> </span>.
+git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"My lab app"</span>
+gh<span class="w"> </span>repo<span class="w"> </span>create<span class="w"> </span>lab-app<span class="w"> </span>--public<span class="w"> </span>--source<span class="o">=</span>.<span class="w"> </span>--push</code></pre></div>
+<p>Running <code>git init</code> in a folder that already is a repository is harmless.</p>
+</div></details>
+</section>
+
+<section class="step" id="s2-6" data-title="Deploy on Vercel">
+<h3><span class="n">2.6</span>Deploy it on Vercel</h3>
+<ol>
+<li>Go to <a href="https://vercel.com/signup">vercel.com/signup</a> and choose <strong>Continue with GitHub</strong>. If asked, pick the <strong>Hobby</strong> (free, personal) plan.</li>
+<li>In the dashboard, click <strong>Create New → Project</strong>.</li>
+<li>Vercel asks you to select a Git provider (<em>Import Git Repository</em>). Click <strong>GitHub</strong>. If GitHub then asks you to install the Vercel app, give it access to your repositories and confirm.</li>
+<li>You land on a page called <em>Start Building with Vercel</em>. Ignore the AI prompt box at the top. Under <strong>Import Git Repository</strong>, click <strong>Import</strong> next to <code>lab-app</code>. If it isn’t listed, use the option to adjust GitHub permissions and give Vercel access to that repository.</li>
+<li>A <em>New Project</em> page opens. Leave Project Name, Root Directory and Application Preset (<strong>Next.js</strong>, detected automatically) as they are. Expand <strong>Environment Variables</strong> and fill in:
+  <table><tr><th>Key</th><th>Value</th></tr><tr><td><code>SECRET_MESSAGE</code></td><td>Any text you like, e.g. <em>Hello from Vercel</em></td></tr></table>
+</li>
+<li>Click <strong>Deploy</strong> and wait about 1–2 minutes.</li>
+</ol>
+<p>When it’s done, open your new address (it ends in <code>.vercel.app</code>). It should say <strong>Served by: Vercel, data center …</strong> and show your Vercel message.</p>
+<div class="checkpoint"><strong>Checkpoint 3 of 5</strong><p>Screenshot of your app on its <code>.vercel.app</code> address, showing “Served by: Vercel” and your message.</p></div>
+<details class="help"><summary>It doesn’t work</summary><div>
+<ul>
+<li><strong>Build failed</strong>: open the build logs in Vercel and read the first red line. Usually a file differs from the code above. Fix it locally, commit and sync; Vercel rebuilds automatically.</li>
+<li><strong>SECRET_MESSAGE shows “not set yet”</strong>: check the spelling of the key. After adding or changing a variable, go to <strong>Deployments</strong>, open the menu of the latest one and choose <strong>Redeploy</strong>.</li>
+<li><strong>Vercel asks for a phone number</strong>: tell your lab leader.</li>
+</ul>
+</div></details>
+</section>
+
+<section class="step" id="s2-7" data-title="Call the API">
+<h3><span class="n">2.7</span>Call your API</h3>
+<p>Add <code>/api/time</code> to the end of your Vercel address, for example <code>https://lab-app-abc123.vercel.app/api/time</code>. Instead of a page you get raw data (JSON), with <code>"servedBy": "vercel"</code>. This is a serverless function: it runs only when you call it.</p>
+<div class="checkpoint"><strong>Checkpoint 4 of 5</strong><p>Screenshot of the JSON from <code>/api/time</code> on your Vercel address.</p></div>
+</section>
+
+<section class="step" id="s2-8" data-title="Push a change">
+<h3><span class="n">2.8</span>Push a change, watch it go live</h3>
+<p>Change the heading in <code>app/page.tsx</code>, save, then Commit and <strong>Sync Changes</strong> in Source Control. In Vercel, open <strong>Deployments</strong>: a new one starts by itself. When it’s ready, refresh your site.</p>
+</section>
+
+<!-- ======================================================= PART 3 -->
+<h2 class="part" id="part3" data-toc-part="Part 3 · Your laptop online">Part 3 · Your laptop on the internet</h2>
+<p class="part-meta">About 15 minutes. The same app, served from your own computer through a Cloudflare tunnel.</p>
+
+<section class="step" id="s3-1" data-title="Run the production version">
+<h3><span class="n">3.1</span>Run the production version</h3>
+<p>Make sure no other server is running, then in the <code>lab-app</code> terminal:</p>
+<div class="code"><pre><code class="hl">npm<span class="w"> </span>run<span class="w"> </span>build
+npm<span class="w"> </span>start</code></pre></div>
+<p>Check <a href="http://localhost:3000">http://localhost:3000</a> still works. Leave this terminal running.</p>
+<div class="note"><p>Why not <code>npm run dev</code>? The development server blocks requests from other addresses as a safety measure, so through a tunnel the page wouldn’t fully work. <code>npm run build</code> + <code>npm start</code> is how the app runs in production.</p></div>
+<details class="help os os-win"><summary>Windows Firewall shows a popup</summary><div>
+<p>You can click <strong>Cancel</strong>. The tunnel connects from inside your laptop, so it doesn’t need the firewall opened.</p>
+</div></details>
+</section>
+
+<section class="step" id="s3-2" data-title="Open the tunnel">
+<h3><span class="n">3.2</span>Open the tunnel</h3>
+<p>Open a <strong>second terminal</strong> (the <strong>+</strong> button in the terminal panel) and run:</p>
+<div class="code"><pre><code class="hl">cloudflared<span class="w"> </span>tunnel<span class="w"> </span>--url<span class="w"> </span>http://localhost:3000</code></pre></div>
+<p>After a few seconds you’ll see a box with your public address:</p>
+<div class="code nocopy"><pre><code>|  Your quick Tunnel has been created! Visit it at ...  |
+|  https://some-random-words.trycloudflare.com          |</code></pre></div>
+<p><strong>Wait about 20 seconds</strong> before opening it. The address needs a moment to start working everywhere, and opening it too early can make your computer remember it as “not found” for a while.</p>
+<p>Then open it <strong>on your phone using mobile data</strong> (Wi-Fi off). It should say <strong>Served by: your laptop, through a Cloudflare tunnel</strong>, and show your country.</p>
+<div class="checkpoint"><strong>Checkpoint 5 of 5</strong><p>Screenshot of your app on the <code>trycloudflare.com</code> address. A phone screenshot is perfect 😄, but one from your laptop works too.</p></div>
+<details class="help"><summary>It doesn’t work</summary><div>
+<ul>
+<li><strong>“Server not found” / can’t resolve</strong>: you probably opened it too early. Try on your phone with mobile data, or wait a few minutes. On your laptop you can clear the cached answer:
+  <div class="code os os-win"><pre><code class="hl"><span class="n">ipconfig</span> <span class="p">/</span><span class="n">flushdns</span></code></pre></div>
+  <div class="code os os-mac"><pre><code class="hl">sudo<span class="w"> </span>dscacheutil<span class="w"> </span>-flushcache<span class="p">;</span><span class="w"> </span>sudo<span class="w"> </span>killall<span class="w"> </span>-HUP<span class="w"> </span>mDNSResponder</code></pre></div>
+  <div class="code os os-linux"><pre><code class="hl">sudo<span class="w"> </span>resolvectl<span class="w"> </span>flush-caches</code></pre></div>
+</li>
+<li><strong>The tunnel never prints an address, or shows connection errors</strong>: the network may block the default protocol. Stop it with <span class="kbd">Ctrl+C</span> and try:
+  <div class="code"><pre><code class="hl">cloudflared<span class="w"> </span>tunnel<span class="w"> </span>--protocol<span class="w"> </span>http2<span class="w"> </span>--url<span class="w"> </span>http://localhost:3000</code></pre></div>
+</li>
+<li><strong>Cloudflare page with error 502</strong>: the tunnel works, but your app isn’t running. Check the first terminal (<code>npm start</code>).</li>
+<li><strong>“cloudflared” not recognized</strong>: see step 0.2.</li>
+</ul>
+</div></details>
+</section>
+
+<section class="step" id="s3-3" data-title="Close the tunnel">
+<h3><span class="n">3.3</span>Close it again</h3>
+<p>Press <span class="kbd">Ctrl+C</span> in the tunnel terminal, then refresh the page on your phone. The address stops working: your laptop is private again. Stop <code>npm start</code> with <span class="kbd">Ctrl+C</span> too.</p>
+<div class="note"><p>Quick tunnels are for demos: the address is random and changes every time. For a permanent site from home, you’d use a named tunnel with your own domain, like the setup shown in the lecture.</p></div>
+</section>
+
+<!-- ======================================================= SUBMIT -->
+<h2 class="part" id="part4" data-toc-part="Finish">Finish</h2>
+
+<section class="step" id="s4-1" data-title="Submit on eKursy">
+<h3><span class="n">4.1</span>Submit your screenshots on eKursy</h3>
+<ol>
+<li>Put your 5 screenshots into one document, in order, each with its checkpoint number.</li>
+<li>Save it as a PDF named <code>Lastname_Firstname_lab.pdf</code>.</li>
+<li>Upload it to the lab assignment on eKursy.</li>
+</ol>
+</section>
+
+<section class="step" id="s4-2" data-title="Bonus: your own domain">
+<h3><span class="n">4.2</span>Bonus: connect your own domain</h3>
+<p>Only if you already own a domain. In Vercel open your project, then <strong>Settings → Domains</strong>, add your domain and create the DNS record Vercel shows you at your domain registrar. Once DNS has updated, Vercel issues an HTTPS certificate automatically.</p>
+</section>
+
+<p style="margin-top:64px;color:var(--muted)">Your sites stay online after the lab: the github.io and vercel.app addresses keep working. You can delete them any time from GitHub and Vercel.</p>
+</main>
+</div>
+
+<script>
+(function () {
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  // ---- operating system switch
+  function setOS(os) {
+    document.body.setAttribute("data-os", os);
+    document.querySelectorAll("[data-os-btn]").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-os-btn") === os ? "true" : "false");
+    });
+    store.set("lab-os", os);
+  }
+  var saved = store.get("lab-os");
+  var plat = navigator.platform || navigator.userAgent || "";
+  setOS(saved || (/Mac|iPhone|iPad/.test(plat) ? "mac" : /Linux/.test(plat) ? "linux" : "win"));
+  document.querySelectorAll("[data-os-btn]").forEach(function (b) {
+    b.addEventListener("click", function () { setOS(b.getAttribute("data-os-btn")); });
+  });
+
+  // ---- copy buttons
+  document.querySelectorAll(".code:not(.nocopy)").forEach(function (block) {
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "copy"; btn.textContent = "Copy";
+    btn.addEventListener("click", function () {
+      var text = block.querySelector("code").textContent;
+      function done() { btn.textContent = "Copied"; btn.classList.add("ok"); setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("ok"); }, 1500); }
+      function fallback() {
+        var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); done(); } catch (e) { btn.textContent = "Select & copy manually"; }
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
+    });
+    block.appendChild(btn);
+  });
+
+  // ---- table of contents + progress
+  var toc = document.getElementById("toc");
+  var state = {};
+  try { state = JSON.parse(store.get("lab-done") || "{}"); } catch (e) { state = {}; }
+  var steps = [];
+  document.querySelectorAll("h2.part, section.step").forEach(function (el) {
+    if (el.tagName === "H2") {
+      var p = document.createElement("li"); p.className = "part"; p.textContent = el.getAttribute("data-toc-part"); toc.appendChild(p);
+      return;
+    }
+    var id = el.id, n = el.querySelector("h3 .n").textContent;
+    var li = document.createElement("li");
+    if (el.querySelector(".checkpoint")) li.classList.add("cp");
+    li.innerHTML = '<a href="#' + id + '"><span class="n">' + n + '</span><span></span></a>';
+    li.querySelector("a span:last-child").textContent = el.getAttribute("data-title");
+    toc.appendChild(li);
+    var label = document.createElement("label"); label.className = "done";
+    label.innerHTML = '<input type="checkbox"> Done';
+    var box = label.querySelector("input");
+    box.checked = !!state[id];
+    function sync() { li.classList.toggle("done", box.checked); state[id] = box.checked; store.set("lab-done", JSON.stringify(state)); progress(); }
+    box.addEventListener("change", sync);
+    el.appendChild(label);
+    steps.push({ box: box, li: li });
+    li.classList.toggle("done", box.checked);
+  });
+  function progress() {
+    var d = steps.filter(function (s) { return s.box.checked; }).length;
+    document.getElementById("progress").textContent = d + " of " + steps.length + " steps done";
+  }
+  progress();
+})();
+</script>
+</body>
+</html>
