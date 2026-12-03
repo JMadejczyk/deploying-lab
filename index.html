@@ -173,6 +173,7 @@ cloudflared<span class="w"> </span>--version</code></pre></div>
 <li><code>node -v</code> must show <strong>v20.9 or higher</strong> (for example <code>v22.12.0</code>).</li>
 <li class="os os-linux">If <code>node -v</code> shows <code>v18</code>, that’s Ubuntu’s built-in version and it’s too old. Install a newer one with nvm (box below).</li>
 <li><code>npx</code> comes with Node.js, so if <code>node -v</code> works, <code>npx -v</code> should too.</li>
+<li>If <code>cloudflared --version</code> doesn’t work, <strong>close VS Code completely and open it again</strong>, then retry. If it still fails, install it (box below).</li>
 <li>If any command says “not recognized” or “command not found”, see the box below.</li>
 </ul>
 <details class="help"><summary>A command is “not recognized” / “command not found”</summary><div>
@@ -185,6 +186,7 @@ cloudflared<span class="w"> </span>--version</code></pre></div>
 <li><strong>cloudflared</strong>:</li>
 </ul>
 <div class="code"><pre><code class="hl">winget<span class="w"> </span>install<span class="w"> </span>--id<span class="w"> </span>Cloudflare.cloudflared</code></pre></div>
+<p class="restart">Then run <code>cloudflared --version</code>. If it says “not recognized” or “command not found”, <strong>close VS Code completely and open it again</strong> and try once more: a terminal that was already open doesn’t see programs installed after it started.</p>
 </div>
 <div class="os os-mac">
 <ul>
@@ -193,6 +195,7 @@ cloudflared<span class="w"> </span>--version</code></pre></div>
 <li><strong>cloudflared</strong>:</li>
 </ul>
 <div class="code"><pre><code class="hl">brew<span class="w"> </span>install<span class="w"> </span>cloudflared</code></pre></div>
+<p class="restart">Then run <code>cloudflared --version</code>. If it says “not recognized” or “command not found”, <strong>close VS Code completely and open it again</strong> and try once more: a terminal that was already open doesn’t see programs installed after it started.</p>
 </div>
 <div class="os os-linux">
 <p><strong>Node.js</strong>: don’t use <code>sudo apt install nodejs</code>, because Ubuntu’s version is too old for this lab. Install nvm (a Node version manager):</p>
@@ -206,6 +209,7 @@ sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> <
 <div class="code"><pre><code class="hl">curl<span class="w"> </span>-LO<span class="w"> </span>https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
 sudo<span class="w"> </span>dpkg<span class="w"> </span>-i<span class="w"> </span>cloudflared-linux-amd64.deb</code></pre></div>
 <p>On a laptop with an ARM processor, replace <code>amd64</code> with <code>arm64</code> in both lines.</p>
+<p class="restart">Then run <code>cloudflared --version</code>. If it says “not recognized” or “command not found”, <strong>close VS Code completely and open it again</strong> and try once more: a terminal that was already open doesn’t see programs installed after it started.</p>
 </div>
 </div></details>
 <details class="help os os-win"><summary>Windows: “running scripts is disabled on this system”</summary><div>
@@ -385,8 +389,9 @@ git<span class="w"> </span>config<span class="w"> </span>--global<span class="w"
 
 <section class="step" id="s1-4" data-title="Turn on GitHub Pages">
 <h3><span class="n">1.4</span>Turn on GitHub Pages</h3>
+<div class="note"><p><strong>Repository settings, not account settings.</strong> Don’t use the <em>Settings</em> from the menu under your profile picture: those are your account settings and have no Pages section. If the page’s address doesn’t contain your repository name, you’re in the wrong place.</p></div>
 <ol>
-<li>On your repository page on GitHub, open <strong>Settings → Pages</strong> (in the left menu).</li>
+<li>Open your <strong>repository</strong> page on GitHub (<code>github.com/your-username/your-username.github.io</code>) and click the <strong>Settings</strong> tab in the bar <strong>above the files</strong>, next to <em>Code</em>, <em>Issues</em> and <em>Actions</em>. Then click <strong>Pages</strong> in the left menu.</li>
 <li>Under <strong>Build and deployment</strong>, set Source to <strong>Deploy from a branch</strong>.</li>
 <li>Under Branch, pick your branch (<code>main</code> or <code>master</code>) and the folder <strong>/ (root)</strong>. Click <strong>Save</strong>.</li>
 </ol>
@@ -397,6 +402,7 @@ git<span class="w"> </span>config<span class="w"> </span>--global<span class="w"
 <ul>
 <li><strong>404 page</strong>: wait another minute and refresh. Check that the Actions run finished with a green tick.</li>
 <li><strong>Page shows without colors</strong>: the CSS file name must be exactly <code>style.css</code>, next to <code>index.html</code>.</li>
+<li><strong>No “Pages” in the left menu</strong>: you’re probably in your account settings (profile picture → Settings). Go back to the repository and use its own <strong>Settings</strong> tab.</li>
 <li><strong>Settings tab missing</strong>: you’re not signed in, or this isn’t your repository.</li>
 </ul>
 </div></details>
@@ -641,7 +647,7 @@ npm<span class="w"> </span>start</code></pre></div>
   <div class="code"><pre><code class="hl">cloudflared<span class="w"> </span>tunnel<span class="w"> </span>--protocol<span class="w"> </span>http2<span class="w"> </span>--url<span class="w"> </span>http://localhost:3000</code></pre></div>
 </li>
 <li><strong>Cloudflare page with error 502</strong>: the tunnel works, but your app isn’t running. Check the first terminal (<code>npm start</code>).</li>
-<li><strong>“cloudflared” not recognized</strong>: see step 0.2.</li>
+<li><strong>“cloudflared” not recognized</strong>: if you installed it today, close VS Code completely and open it again. Still not found? See step 0.2.</li>
 </ul>
 </div></details>
 </section>
